@@ -52,17 +52,27 @@ html,body{max-width:100%;overflow-x:hidden}.card{overflow-wrap:anywhere}
 .cc>span{display:block;padding:8px 2px 10px;font-size:14px}
 .bk{padding:8px 4px;font-size:17px;cursor:pointer}
 .st{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
-.bd{min-width:84px;padding:14px 10px;border-radius:8px;border:1.5px solid #bfe3d3;background:#fff;text-align:center;font-size:14px;flex:none;cursor:pointer}.bd.on{background:#2b9348;color:#fff;border-color:#2b9348}
+.bd{min-width:100px;padding:17px 12px;border-radius:8px;border:1.5px solid #bfe3d3;background:#fff;text-align:center;font-size:14px;flex:none;cursor:pointer}.bd.on{background:#2b9348;color:#fff;border-color:#2b9348}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.chip{border:1px solid #bfe3d3;background:#e9f7ee;color:#2b9348;border-radius:14px;padding:4px 12px;font-size:13px;cursor:pointer}.chip.on{background:#2b9348;color:#fff}
 select{padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px;width:100%;background:#fff}
-#rcpt table{width:100%;border-collapse:collapse}#rcpt th{border:1px solid #000;padding:3px;font-size:11px}
-#rcpt td{padding:4px 2px;font-size:11px;text-align:center}#rcpt td:first-child{text-align:right}#rcpt tr.z td{background:#eee}
+#rcpt table{width:100%;border-collapse:collapse}#rcpt th{border:1px solid #000;padding:4px;font-size:13px;font-weight:800;color:#000}
+#rcpt td{padding:5px 3px;font-size:13px;font-weight:700;color:#000;text-align:center}#rcpt td:first-child{text-align:right}#rcpt tr.z td{background:#eee}
 @media print{
  body>*:not(#rcpt){display:none!important}
  #rcpt{display:block;width:72mm;font-size:12px;font-family:monospace;color:#000}
  #rcpt table{font-size:12px}
  @page{margin:2mm}
 }
+
+/* تحسينات واجهة الكاشير */
+.pc .mt{display:none}.pc .price-tag{font-size:22px;font-weight:900;color:#16803b;margin-top:5px}
+.pc .nm{font-size:17px;color:#111}
+#prod .card>input{margin-bottom:8px}
+#prod .tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+#prod .tools input{flex:1;min-width:160px}
+#catAdd{width:100%;padding:17px;font-size:22px;margin-top:10px}
+#prod .addinside{width:100%;padding:13px;font-size:18px;margin:8px 0}
+@media print{#rcpt td{font-size:13px!important;font-weight:bold!important}#rcpt th{font-size:13px!important;font-weight:bold!important}}
 </style>
 </head>
 <body>
@@ -87,6 +97,7 @@ select{padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px;width:
   <div class="card">
    <div class="tot" id="tot">0.00</div>
    <div class="row"><button class="b g" style="flex:1;font-size:18px" onclick="finish()">إتمام البيع</button></div>
+   <div class="row"><button class="b" style="flex:1" onclick="finish()">إنهاء وطباعة (F10)</button></div>
    <div class="row"><button class="b r" style="flex:1" onclick="C=[];O=newO();draw()">إلغاء الفاتورة</button></div>
   </div>
  </div>
@@ -108,7 +119,10 @@ select{padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px;width:
 </section>
 
 <section id="prod" class="tab">
- <div class="card"><input id="ps" placeholder="بحث في كل المنتجات..." oninput="drawP()"></div>
+ <div class="card"><input id="ps" placeholder="بحث في كل المنتجات..." oninput="drawP()">
+  <div class="tools"><input id="pbarcode" placeholder="امسح باركود المنتج هنا" autocomplete="off"><button class="b" onclick="scanProductBarcode()">بحث بالباركود</button>
+  <label class="b g" style="display:inline-block;cursor:pointer">استيراد ملف المنتجات<input type="file" accept=".json,.csv" hidden onchange="importProducts(this)"></label></div>
+ </div>
  <div id="plist"></div>
 </section>
 
@@ -127,18 +141,6 @@ select{padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px;width:
   <p>البيانات محفوظة داخل المتصفح. خد نسخة احتياطية كل يوم.</p>
   <button class="b" onclick="backup()">تحميل نسخة احتياطية</button>
   <label class="b g" style="display:inline-block;padding:9px 16px;border-radius:6px;cursor:pointer">استرجاع نسخة<input type="file" accept=".json" hidden onchange="restore(this)"></label>
- </div>
- <div class="card">
-  <h3 style="margin-top:0">استيراد المنتجات من ملف JSON</h3>
-  <p>استيراد المنتجات بالاسم والباركود والسعر، مع مراجعة الموجود قبل الإضافة. لن يتم حذف الفواتير أو المنتجات الحالية.</p>
-  <input id="importFile" type="file" accept=".json,application/json" onchange="previewImport(this)">
-  <div id="importStatus" style="margin-top:10px"></div>
-  <div id="importPreview" style="max-height:320px;overflow:auto"></div>
-  <div id="importActions" style="display:none;margin-top:10px">
-   <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" id="importUpdate" style="width:auto"> تحديث بيانات المنتج إذا كان الباركود موجودًا بالفعل</label>
-   <button class="b g" onclick="applyImport()">تأكيد استيراد المنتجات</button>
-   <button class="b r" onclick="cancelImport()">إلغاء</button>
-  </div>
  </div>
 </section>
 </main>
@@ -264,15 +266,15 @@ function saveP(){
 function clearP(){['pb','pn','pp','pco'].forEach(i=>$('#'+i).value='');$('#pc').value='';$('#pl').checked=false;editing=0;drawCh()}
 function editP(b){const p=P.find(x=>x.b==b);$('#pb').value=p.b;$('#pn').value=p.n;$('#pp').value=p.pr;$('#pc').value=p.c||'';$('#pco').value=p.co||'';$('#pl').checked=!!p.l;tab('add');editing=1;drawCh();scrollTo(0,0)}
 function delP(b){ask('حذف الصنف؟',localStorage.pin||'',()=>{P=P.filter(x=>x.b!=b);save();drawP()})}
-function pcard(p,sc){return `<div class="pc"><div><div class="nm">${esc(p.n)}${p.l?' ⚖️':''}</div><div class="mt">السعر: ${m(p.pr)}${p.l?' للكيلو':''}${p.co?' | '+esc(p.co):''}${sc&&p.c?' | '+esc((CATS.find(c=>c.id==p.c)||{}).n||''):''}</div><div class="mt">${/^X\d+$/.test(p.b)?'بدون باركود':esc(p.b)}</div></div><div class="ac"><button class="ed" data-b="${esc(p.b)}" onclick="editP(this.dataset.b)">تعديل</button><button class="dl" data-b="${esc(p.b)}" onclick="delP(this.dataset.b)">حذف</button></div></div>`}
+function pcard(p,sc){return `<div class="pc"><div><div class="nm">${esc(p.n)}${p.l?' ⚖️':''}</div><div class="mt">السعر: ${m(p.pr)}${p.l?' للكيلو':''}${p.co?' | '+esc(p.co):''}${sc&&p.c?' | '+esc((allCats().find(c=>c.id==p.c)||{}).n||''):''}</div><div class="mt">${/^X\d+$/.test(p.b)?'بدون باركود':esc(p.b)}</div></div><div class="ac"><button class="ed" data-b="${esc(p.b)}" onclick="editP(this.dataset.b)">تعديل</button><button class="dl" data-b="${esc(p.b)}" onclick="delP(this.dataset.b)">حذف</button></div></div>`}
 function drawP(){
  const v=$('#ps').value.trim().toLowerCase(),el=$('#plist');
  if(v){el.innerHTML='<div class="card">'+(P.filter(p=>p.n.toLowerCase().includes(v)||p.b.includes(v)||(p.co||'').toLowerCase().includes(v)).map(p=>pcard(p,1)).join('')||'لا توجد نتائج')+'</div>';return}
  if(curCat===null){
-  const tl=CATS.concat(P.some(p=>!p.c)?[{id:'',n:'بدون قسم'}]:[]);
+  const tl=allCats().concat(P.some(p=>!p.c)?[{id:'',n:'بدون قسم'}]:[]);
   el.innerHTML='<div class="cg">'+tl.map(c=>`<div class="cc" onclick="openCat('${c.id}')"><div class="ci">${IMG[c.id]?`<img src="${IMG[c.id]}">`:'📦'}</div><span>${c.n}</span></div>`).join('')+'</div>';return}
  const items=P.filter(p=>(p.c||'')==curCat),bs=[...new Set(items.filter(p=>p.co).map(p=>p.co))];
- const nm=(CATS.find(c=>c.id==curCat)||{n:'بدون قسم'}).n;
+ const nm=(allCats().find(c=>c.id==curCat)||{n:'بدون قسم'}).n;
  let list=items;if(curBr==='-')list=items.filter(p=>!p.co);else if(curBr)list=items.filter(p=>p.co==curBr);
  el.innerHTML=`<div class="bk" onclick="curCat=null;curBr='';drawP()">→ ${nm}</div><div class="st"><div class="bd${curBr?'':' on'}" onclick="setBr('')">الكل</div>${bs.map(b=>`<div class="bd${curBr==b?' on':''}" data-b="${esc(b)}" onclick="setBr(this.dataset.b)">${esc(b)}</div>`).join('')}${items.some(p=>!p.co)&&bs.length?`<div class="bd${curBr=='-'?' on':''}" onclick="setBr('-')">بدون شركة</div>`:''}</div><div class="card">${list.map(p=>pcard(p,0)).join('')||'لا توجد أصناف'}</div>`;
 }
@@ -332,67 +334,103 @@ function restore(inp){
  const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);P=d.P||[];S=d.S||[];localStorage.shop=d.shop||'';save();alert('تم الاسترجاع');location.reload()}catch(e){alert('الملف غير صالح')}};
  r.readAsText(f);
 }
-
-/* ---- استيراد المنتجات من JSON ---- */
-let importRows=[];
-function importPick(data){
- if(Array.isArray(data))return data;
- if(data&&typeof data==='object'){
-  for(const k of ['P','products','items','المنتجات','data','records'])if(Array.isArray(data[k]))return data[k];
- }
- throw new Error('لم أجد قائمة منتجات داخل الملف.');
-}
-function firstVal(o,keys){for(const k of keys)if(o[k]!==undefined&&o[k]!==null&&String(o[k]).trim()!=='')return o[k];return ''}
-function normalizeImport(o){
- if(!o||typeof o!=='object')return null;
- const n=String(firstVal(o,['n','name','product_name','title','اسم الصنف','الاسم','الصنف'])).trim();
- const b=String(firstVal(o,['b','barcode','bar_code','ean','code','كود','الباركود'])).trim();
- const raw=firstVal(o,['pr','price','sale_price','selling_price','السعر','سعر البيع']);
- const priceText=String(raw).replace(/[,،]/g,'').trim();
- const pr=priceText===''?null:Number(priceText);
- if(!n||!b|| (pr!==null&&(!Number.isFinite(pr)||pr<0)))return null;
- const co=String(firstVal(o,['co','company','brand','الشركة','الماركة'])).trim();
- const c=String(firstVal(o,['c','category','قسم','القسم'])).trim();
- return {b,n,pr,co,c,l:!!(o.l||o.loose||o.weighted||o['سايب بالوزن'])};
-}
-function previewImport(inp){
- importRows=[];$('#importPreview').innerHTML='';$('#importActions').style.display='none';
- const f=inp.files&&inp.files[0];if(!f)return;
- const r=new FileReader();r.onload=()=>{
-  try{
-   const arr=importPick(JSON.parse(r.result));const seen=new Set();let invalid=0,dups=0;
-   for(const raw of arr){const x=normalizeImport(raw);if(!x){invalid++;continue}if(seen.has(x.b)){dups++;continue}seen.add(x.b);importRows.push(x)}
-   const existing=importRows.filter(x=>P.some(p=>String(p.b)===x.b)).length;
-   const newCount=importRows.length-existing;
-   $('#importStatus').innerHTML=`<b>تمت قراءة ${arr.length} سجلًا.</b><br>صالحة: ${importRows.length} — جديدة: ${newCount} — باركود موجود: ${existing} — مكررة داخل الملف: ${dups} — غير صالحة/ناقصة اسم أو باركود أو بها سعر غير صحيح: ${invalid}`;
-   $('#importPreview').innerHTML='<table><thead><tr><th>الباركود</th><th>اسم المنتج</th><th>السعر</th><th>الحالة</th></tr></thead><tbody>'+importRows.slice(0,50).map(x=>`<tr><td>${esc(x.b)}</td><td>${esc(x.n)}</td><td>${x.pr===null?'غير محدد':m(x.pr)}</td><td>${P.some(p=>String(p.b)===x.b)?'موجود':'جديد'}</td></tr>`).join('')+'</tbody></table>'+(importRows.length>50?`<p>يُعرض أول 50 منتجًا فقط من أصل ${importRows.length}.</p>`:'');
-   if(importRows.length)$('#importActions').style.display='block';
-   if(!importRows.length)$('#importStatus').innerHTML+='<br><b class="low">لم يتم العثور على منتجات قابلة للاستيراد.</b>';
-  }catch(e){$('#importStatus').innerHTML='<b class="low">تعذر قراءة الملف: '+esc(e.message)+'</b>';}
- };r.readAsText(f,'UTF-8');
-}
-function applyImport(){
- if(!importRows.length)return;
- const update=$('#importUpdate').checked;let added=0,updated=0,skipped=0,missingPrice=0;
- for(const x of importRows){
-  const i=P.findIndex(p=>String(p.b)===x.b);
-  if(i>=0){
-   if(!update){skipped++;continue}
-   const old=P[i];P[i]={...old,n:x.n,pr:x.pr===null?old.pr:x.pr,co:x.co||old.co||'',c:old.c||x.c||'',l:x.l||!!old.l};updated++;
-  }else{
-   P.push({b:x.b,n:x.n,pr:x.pr===null?0:x.pr,l:x.l,c:categoryId(x.c),co:x.co});added++;
-   if(x.pr===null)missingPrice++;
-  }
- }
- save();drawP();$('#importStatus').innerHTML=`<b>اكتمل الاستيراد.</b> تمت إضافة ${added}، تحديث ${updated}، تخطي ${skipped}.`+(missingPrice?`<br><span class="low">تنبيه: ${missingPrice} منتجًا لم يكن له سعر في الملف، فتم تسجيل سعره 0 لحين إدخال السعر الصحيح.</span>`:'');
- $('#importPreview').innerHTML='';$('#importActions').style.display='none';$('#importFile').value='';importRows=[];
-}
-function categoryId(v){if(!v)return '';const x=String(v).trim().toLowerCase();const found=CATS.find(c=>c.id===x||c.n===v);return found?found.id:x}
-function cancelImport(){importRows=[];$('#importFile').value='';$('#importStatus').textContent='تم إلغاء الاستيراد.';$('#importPreview').innerHTML='';$('#importActions').style.display='none'}
-
 $('#shop').value=localStorage.shop||'';$('#ph1').value=localStorage.ph1||'';$('#ph2').value=localStorage.ph2||'';$('#dvn').value=localStorage.dvn||'';$('#dvp').value=localStorage.dvp||'';$('#pin').value=localStorage.pin||'';catOpts();drawCh();
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ===== تحسينات وإضافات ===== */
+const userCats=()=>{try{return JSON.parse(localStorage.extraCats||'[]')}catch(e){return []}};
+const allCats=()=>CATS.concat(userCats());
+function catOpts(){ $('#pc').innerHTML='<option value="">اختر القسم</option>'+allCats().map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join(''); }
+function addCategory(){
+ const n=prompt('اكتب اسم القسم الجديد:'); if(!n||!n.trim())return;
+ const name=n.trim(); if(allCats().some(c=>c.n.toLowerCase()==name.toLowerCase())){alert('القسم موجود بالفعل');return}
+ const id='extra_'+Date.now();const a=userCats();a.push({id,n:name});localStorage.extraCats=JSON.stringify(a);
+ catOpts();curCat=null;drawP();alert('تمت إضافة القسم');
+}
+function addProductInCategory(){
+ if(curCat===null){alert('افتح القسم أولاً');return}
+ tab('add');$('#pc').value=curCat;drawCh();
+}
+function scanProductBarcode(){
+ const b=$('#pbarcode').value.trim();if(!b)return;
+ const p=P.find(x=>String(x.b)===b);
+ if(p){editP(b);$('#pbarcode').value='';return}
+ $('#pb').value=b;tab('add');$('#pn').focus();$('#pbarcode').value='';
+}
+function fillExistingBarcode(){
+ const b=$('#pb').value.trim();if(!b)return;
+ const p=P.find(x=>String(x.b)===b);
+ if(!p)return;
+ $('#pn').value=p.n;$('#pp').value=p.pr;$('#pc').value=p.c||'';
+ $('#pco').value=p.co||'';$('#pl').checked=!!p.l;editing=1;drawCh();
+}
+const originalSaveP=saveP;
+saveP=function(){
+ const b=$('#pb').value.trim();
+ if(b){const found=P.find(x=>String(x.b)===b);if(found&&!editing){
+   const ok=confirm('الباركود مسجل بالفعل باسم: '+found.n+'\nهل تريد تحديث بيانات المنتج الموجود؟');
+   if(!ok){fillExistingBarcode();return}
+ }}
+ originalSaveP();
+};
+function pcard(p,sc){
+ return `<div class="pc"><div style="flex:1"><div class="nm">${esc(p.n)}${p.l?' ⚖️':''}</div><div class="price-tag">${m(p.pr)} جنيه${p.l?' / كجم':''}</div></div><div class="ac"><button class="ed" data-b="${esc(p.b)}" onclick="editP(this.dataset.b)">تعديل</button><button class="dl" data-b="${esc(p.b)}" onclick="delP(this.dataset.b)">حذف</button></div></div>`;
+}
+const originalDrawP=drawP;
+drawP=function(){
+ originalDrawP();
+ const el=$('#plist');
+ if(curCat===null && !$('#catAdd'))el.insertAdjacentHTML('beforeend',`<button id="catAdd" class="b g" onclick="addCategory()">＋ إضافة قسم جديد</button>`);
+ if(curCat!==null && !$('#addInside'))el.insertAdjacentHTML('beforeend',`<button id="addInside" class="b g addinside" onclick="addProductInCategory()">＋ إضافة منتج داخل القسم</button>`);
+ // ترتيب المنتجات المعروضة حسب السعر تصاعدياً
+ el.querySelectorAll('.card').forEach(card=>{
+   const cards=[...card.querySelectorAll('.pc')];
+   cards.sort((a,b)=>{
+     const pa=P.find(x=>x.n===a.querySelector('.nm')?.textContent.replace(' ⚖️',''));
+     const pb=P.find(x=>x.n===b.querySelector('.nm')?.textContent.replace(' ⚖️',''));
+     return (+pa?.pr||0)-(+pb?.pr||0);
+   }).forEach(x=>card.appendChild(x));
+ });
+};
+function importProducts(inp){
+ const file=inp.files&&inp.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   let rows;
+   if(file.name.toLowerCase().endsWith('.csv')){
+    const lines=String(reader.result).replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean);
+    const parseLine=line=>line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>x.trim().replace(/^"|"$/g,''));
+    const heads=parseLine(lines.shift());rows=lines.map(line=>Object.fromEntries(parseLine(line).map((v,i)=>[heads[i],v])));
+   }else{const d=JSON.parse(reader.result);rows=Array.isArray(d)?d:(d.products||d.P||[])}
+   let added=0,updated=0,skipped=0;
+   const val=(o,keys)=>{for(const k of keys){if(o[k]!==undefined&&o[k]!==null&&String(o[k]).trim()!=='')return o[k]}return ''};
+   rows.forEach(o=>{
+    const n=String(val(o,['name','product_name','title','n','اسم الصنف','الاسم','الصنف'])).trim();
+    const b=String(val(o,['barcode','bar_code','ean','code','b','الباركود','كود'])).trim();
+    const priceRaw=val(o,['sale_price_egp','sale_price','selling_price','price','pr','السعر','سعر البيع']);
+    const price=Number(String(priceRaw).replace(/[^\d.,-]/g,'').replace(',','.'));
+    if(!n||!b||priceRaw===''||!Number.isFinite(price)||price<=0){skipped++;return}
+    const co=String(val(o,['brand','company','co','الشركة','الماركة'])).trim();
+    const size=String(val(o,['size','حجم','الحجم'])).trim();
+    const catName=String(val(o,['category','main_category','category_name','c','القسم','قسم'])).trim();
+    let cat=allCats().find(c=>c.id===catName||c.n===catName);
+    const old=P.findIndex(x=>String(x.b)===b);
+    const item={...(old>=0?P[old]:{}),b,n:n+(size&&!n.includes(size)?' '+size:''),pr:price,co,c:cat?cat.id:(catName||''),l:false};
+    if(old>=0){P[old]=item;updated++}else{P.push(item);added++}
+   });
+   save();catOpts();drawP();alert(`اكتمل الاستيراد\nتمت إضافة: ${added}\nتم تحديث: ${updated}\nتم تخطي (بيانات ناقصة أو سعر غير صالح): ${skipped}`);
+  }catch(e){alert('تعذر قراءة الملف. تأكد أنه JSON أو CSV صحيح.')}
+  inp.value='';
+ };
+ reader.readAsText(file,'UTF-8');
+}
+document.addEventListener('keydown',e=>{if(e.key==='F10'){e.preventDefault();finish()}});
+$('#pb').addEventListener('change',fillExistingBarcode);
+$('#pb').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fillExistingBarcode()}});
+$('#pbarcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scanProductBarcode()}});
+
 </script>
 </body>
 </html>
