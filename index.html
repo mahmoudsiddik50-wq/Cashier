@@ -388,8 +388,8 @@ draw();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 
 /* ===== تحسينات وإضافات ===== */
-const userCats=()=>{try{const a=JSON.parse(localStorage.extraCats||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
-const allCats=()=>{let ov={};try{ov=JSON.parse(localStorage.catNameOverrides||'{}')}catch(e){}return CATS.map(c=>({...c,n:ov[c.id]||c.n})).concat(userCats())};
+function userCats(){try{const a=JSON.parse(localStorage.extraCats||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function allCats(){let ov={};try{ov=JSON.parse(localStorage.catNameOverrides||'{}')}catch(e){}return CATS.map(c=>({...c,n:ov[c.id]||c.n})).concat(userCats())}
 function catOpts(){ $('#pc').innerHTML='<option value="">اختر القسم</option>'+allCats().map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join(''); }
 function addCategory(){
  const n=prompt('اكتب اسم القسم الجديد:'); if(!n||!n.trim())return;
