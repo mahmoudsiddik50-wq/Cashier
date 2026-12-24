@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cashier-app-v5';
+const CACHE_NAME = 'cashier-app-v6';
 
 const APP_FILES = [
   './',
@@ -39,7 +39,7 @@ self.addEventListener('fetch', event => {
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).then(async response => {
+      fetch(new Request(event.request, { cache: 'no-store' })).then(async response => {
         if (response.ok) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put(
