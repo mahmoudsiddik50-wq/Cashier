@@ -364,7 +364,7 @@ function restore(inp){
 }
 $('#shop').value=localStorage.shop||'';$('#ph1').value=localStorage.ph1||'';$('#ph2').value=localStorage.ph2||'';$('#dvn').value=localStorage.dvn||'';$('#dvp').value=localStorage.dvp||'';$('#pin').value=localStorage.pin||'';catOpts();drawCh();
 draw();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 
 /* ===== تحسينات وإضافات ===== */
 const userCats=()=>{try{return JSON.parse(localStorage.extraCats||'[]')}catch(e){return []}};
@@ -494,6 +494,7 @@ function renameCategory(id){
 }
 document.addEventListener('DOMContentLoaded',()=>{const q=document.getElementById('adminSearch');if(q)q.addEventListener('input',drawAdmin)});
 
+window.drawAdmin=drawAdmin;window.saveAdminProduct=saveAdminProduct;window.renameCompany=renameCompany;window.renameCategory=renameCategory;window.startAdminScan=startAdminScan;window.tab=tab;
 document.addEventListener('keydown',e=>{if(e.key==='F10'){e.preventDefault();finish()}});
 $('#pb').addEventListener('change',fillExistingBarcode);
 $('#pb').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fillExistingBarcode()}});
