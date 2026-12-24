@@ -52,7 +52,7 @@ html,body{max-width:100%;overflow-x:hidden}.card{overflow-wrap:anywhere}
 .cc>span{display:block;padding:8px 2px 10px;font-size:14px}
 .bk{padding:8px 4px;font-size:17px;cursor:pointer}
 .st{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
-.bd{min-width:100px;padding:17px 12px;border-radius:8px;border:1.5px solid #bfe3d3;background:#fff;text-align:center;font-size:14px;flex:none;cursor:pointer}.bd.on{background:#2b9348;color:#fff;border-color:#2b9348}
+.bd{min-width:125px;padding:20px 15px;border-radius:8px;border:1.5px solid #bfe3d3;background:#fff;text-align:center;font-size:16px;font-weight:600;flex:none;cursor:pointer}.bd.on{background:#2b9348;color:#fff;border-color:#2b9348}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.chip{border:1px solid #bfe3d3;background:#e9f7ee;color:#2b9348;border-radius:14px;padding:4px 12px;font-size:13px;cursor:pointer}.chip.on{background:#2b9348;color:#fff}
 select{padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px;width:100%;background:#fff}
 #rcpt table{width:100%;border-collapse:collapse}#rcpt th{border:1px solid #000;padding:4px;font-size:13px;font-weight:800;color:#000}
@@ -121,7 +121,7 @@ select{padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px;width:
 <section id="prod" class="tab">
  <div class="card"><input id="ps" placeholder="بحث في كل المنتجات..." oninput="drawP()">
   <div class="tools"><input id="pbarcode" placeholder="امسح باركود المنتج هنا" autocomplete="off"><button class="b" onclick="scanProductBarcode()">بحث بالباركود</button>
-  <label class="b g" style="display:inline-block;cursor:pointer">استيراد ملف المنتجات<input type="file" accept=".json,.csv" hidden onchange="importProducts(this)"></label></div>
+  </div>
  </div>
  <div id="plist"></div>
 </section>
@@ -141,6 +141,14 @@ select{padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px;width:
   <p>البيانات محفوظة داخل المتصفح. خد نسخة احتياطية كل يوم.</p>
   <button class="b" onclick="backup()">تحميل نسخة احتياطية</button>
   <label class="b g" style="display:inline-block;padding:9px 16px;border-radius:6px;cursor:pointer">استرجاع نسخة<input type="file" accept=".json" hidden onchange="restore(this)"></label>
+  <hr><h3>استيراد المنتجات</h3>
+  <label class="b g" style="display:inline-block;cursor:pointer">استيراد ملف المنتجات (JSON / CSV)<input type="file" accept=".json,.csv" hidden onchange="importProducts(this)"></label>
+  <hr><h3>إدارة وتعديل البيانات</h3>
+  <p>ابحث عن المنتج بالاسم أو الباركود أو الشركة، أو استخدم الكاميرا لمسح الباركود.</p>
+  <div class="tools"><input id="adminSearch" placeholder="بحث عن منتج أو شركة أو باركود" oninput="drawAdmin()"><button class="b" onclick="startAdminScan()">📷 مسح باركود</button></div>
+  <div id="adminResults"></div>
+  <hr><h3>تعديل أسماء الأقسام</h3><div id="adminCats"></div>
+  <hr><h3>تعديل أسماء الشركات</h3><div id="adminCompanies"></div>
  </div>
 </section>
 </main>
@@ -163,7 +171,7 @@ const save=()=>{localStorage.p=JSON.stringify(P);localStorage.s=JSON.stringify(S
 function tab(t){
  document.querySelectorAll('header button,.tab').forEach(e=>e.classList.remove('on'));
  document.querySelector('header button[data-t='+t+']').classList.add('on');$('#'+t).classList.add('on');
- if(t=='rep')rep();if(t=='prod')drawP();if(t=='sale')$('#q').focus();
+ if(t=='rep')rep();if(t=='prod'){curCat=null;curBr='';$('#ps').value='';drawP()}if(t=='set')drawAdmin();if(t=='sale')$('#q').focus();
 }
 document.querySelectorAll('header button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 let editing=0,ctT,curCat=null,curBr='';
@@ -293,11 +301,12 @@ function rep(){
 }
 
 /* ---- الكاميرا ---- */
-let stm,tmr,zr,last='',lastT=0;
+let stm,tmr,zr,last='',lastT=0,adminScanMode=false;
 function beep(){try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=1000;o.start();o.stop(a.currentTime+.12)}catch(e){}}
 function onCode(c,cont){
  const now=Date.now(),same=c==last&&now-lastT<1000;lastT=now;if(same)return;
  last=c;beep();
+ if(adminScanMode&&!cont){adminScanMode=false;$('#adminSearch').value=c;drawAdmin();closeCam();return}
  if(cont){const p=P.find(x=>x.b==c);if(p){add(p);$('#ct').style.display='none';$('#camt').textContent='تم: '+p.n+' — وجّه للصنف التالي'}else ctShow(c)}
  else{$('#pb').value=c;const p=P.find(x=>x.b==c);if(p)editP(c);closeCam()}
 }
@@ -326,12 +335,12 @@ function closeCam(){
 /* ---- نسخ احتياطي ---- */
 function backup(){
  const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([JSON.stringify({P,S,shop:localStorage.shop||''})],{type:'application/json'}));
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({P,S,shop:localStorage.shop||'',extraCats:userCats(),catNameOverrides:JSON.parse(localStorage.catNameOverrides||'{}')})],{type:'application/json'}));
  a.download='cashier-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
 }
 function restore(inp){
  const f=inp.files[0];if(!f||!confirm('هيتم استبدال البيانات الحالية. متأكد؟'))return;
- const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);P=d.P||[];S=d.S||[];localStorage.shop=d.shop||'';save();alert('تم الاسترجاع');location.reload()}catch(e){alert('الملف غير صالح')}};
+ const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);P=d.P||[];S=d.S||[];localStorage.shop=d.shop||'';if(d.extraCats)localStorage.extraCats=JSON.stringify(d.extraCats);if(d.catNameOverrides)localStorage.catNameOverrides=JSON.stringify(d.catNameOverrides);save();alert('تم الاسترجاع');location.reload()}catch(e){alert('الملف غير صالح')}};
  r.readAsText(f);
 }
 $('#shop').value=localStorage.shop||'';$('#ph1').value=localStorage.ph1||'';$('#ph2').value=localStorage.ph2||'';$('#dvn').value=localStorage.dvn||'';$('#dvp').value=localStorage.dvp||'';$('#pin').value=localStorage.pin||'';catOpts();drawCh();
@@ -339,12 +348,8 @@ draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ===== تحسينات وإضافات ===== */
- function userCats(){
- try{return JSON.parse(localStorage.extraCats||'[]')}catch(e){return []}
-}
-function allCats(){
- return CATS.concat(userCats());
-}
+const userCats=()=>{try{return JSON.parse(localStorage.extraCats||'[]')}catch(e){return []}};
+const allCats=()=>{let ov={};try{ov=JSON.parse(localStorage.catNameOverrides||'{}')}catch(e){}return CATS.map(c=>({...c,n:ov[c.id]||c.n})).concat(userCats())};
 function catOpts(){ $('#pc').innerHTML='<option value="">اختر القسم</option>'+allCats().map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join(''); }
 function addCategory(){
  const n=prompt('اكتب اسم القسم الجديد:'); if(!n||!n.trim())return;
@@ -430,13 +435,29 @@ function importProducts(inp){
  };
  reader.readAsText(file,'UTF-8');
 }
+
+
+/* ===== إدارة أسماء الأقسام والشركات والمنتجات ===== */
+function startAdminScan(){adminScanMode=true;cam(false)}
+function drawAdmin(){
+ const box=$('#adminResults'); if(!box)return;
+ const q=($('#adminSearch')?.value||'').trim().toLowerCase();
+ if(!q){box.innerHTML='<p class="mt">اكتب اسمًا أو باركودًا لعرض المنتجات المطابقة.</p>';}else{
+  const found=P.filter(p=>[p.n,p.b,p.co||'',(allCats().find(c=>c.id==p.c)||{}).n||''].some(v=>String(v).toLowerCase().includes(q))).slice(0,60);
+  box.innerHTML=found.length?found.map(p=>`<div class="card"><b>${esc(p.n)}</b><div class="mt">باركود: ${esc(p.b)} | السعر: ${m(p.pr)}</div><div class="row"><label>اسم المنتج</label><input id="an_${encodeURIComponent(p.b)}" value="${esc(p.n)}"></div><div class="row"><label>الشركة</label><input id="ac_${encodeURIComponent(p.b)}" value="${esc(p.co||'')}"></div><div class="row"><label>القسم</label><select id="ag_${encodeURIComponent(p.b)}">${allCats().map(c=>`<option value="${esc(c.id)}" ${c.id==p.c?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div><button class="b g" onclick="saveAdminProduct('${encodeURIComponent(p.b)}')">حفظ التعديل</button></div>`).join(''):'<p>لا توجد نتائج.</p>';
+ }
+ const cats=$('#adminCats'); if(cats)cats.innerHTML=allCats().map(c=>`<div class="row"><input id="cat_${esc(c.id)}" value="${esc(c.n)}"><button class="b" onclick="renameCategory('${esc(c.id)}')">حفظ</button></div>`).join('');
+ const co=$('#adminCompanies'); if(co){const companies=[...new Set(P.map(p=>p.co).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));co.innerHTML=companies.map((c,i)=>`<div class="row"><input id="company_${i}" value="${esc(c)}"><button class="b" onclick="renameCompany(${i})">حفظ</button><input type="hidden" id="company_old_${i}" value="${esc(c)}"></div>`).join('')||'<p>لا توجد شركات مسجلة.</p>';}
+}
+function saveAdminProduct(encoded){const b=decodeURIComponent(encoded),p=P.find(x=>String(x.b)===b);if(!p)return;const key=encodeURIComponent(b);const n=document.getElementById('an_'+key).value.trim(),co=document.getElementById('ac_'+key).value.trim(),c=document.getElementById('ag_'+key).value;if(!n){alert('اكتب اسم المنتج');return}p.n=n;p.co=co;p.c=c;save();drawP();drawAdmin();alert('تم حفظ المنتج');}
+function renameCompany(i){const old=$('#company_old_'+i).value,n=$('#company_'+i).value.trim();if(!n){alert('اكتب اسم الشركة');return}P.forEach(p=>{if((p.co||'')===old)p.co=n});save();drawP();drawAdmin();alert('تم تعديل اسم الشركة في كل المنتجات المرتبطة بها');}
+function renameCategory(id){const input=document.getElementById('cat_'+id),n=input.value.trim();if(!n){alert('اكتب اسم القسم');return}if(CATS.some(c=>c.id===id)){let ov={};try{ov=JSON.parse(localStorage.catNameOverrides||'{}')}catch(e){}ov[id]=n;localStorage.catNameOverrides=JSON.stringify(ov)}else{const a=userCats(),c=a.find(x=>x.id===id);if(c)c.n=n;localStorage.extraCats=JSON.stringify(a)}catOpts();drawP();drawAdmin();alert('تم تعديل اسم القسم مع الحفاظ على ارتباط المنتجات');}
+
 document.addEventListener('keydown',e=>{if(e.key==='F10'){e.preventDefault();finish()}});
 $('#pb').addEventListener('change',fillExistingBarcode);
 $('#pb').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fillExistingBarcode()}});
 $('#pbarcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scanProductBarcode()}});
-curCat=null;
-curBr='';
-drawP();
+
 </script>
 </body>
 </html>
