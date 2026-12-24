@@ -339,8 +339,12 @@ draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ===== تحسينات وإضافات ===== */
-const userCats=()=>{try{return JSON.parse(localStorage.extraCats||'[]')}catch(e){return []}};
-const allCats=()=>CATS.concat(userCats());
+ function userCats(){
+ try{return JSON.parse(localStorage.extraCats||'[]')}catch(e){return []}
+}
+function allCats(){
+ return CATS.concat(userCats());
+}
 function catOpts(){ $('#pc').innerHTML='<option value="">اختر القسم</option>'+allCats().map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join(''); }
 function addCategory(){
  const n=prompt('اكتب اسم القسم الجديد:'); if(!n||!n.trim())return;
