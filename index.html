@@ -434,7 +434,9 @@ document.addEventListener('keydown',e=>{if(e.key==='F10'){e.preventDefault();fin
 $('#pb').addEventListener('change',fillExistingBarcode);
 $('#pb').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fillExistingBarcode()}});
 $('#pbarcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scanProductBarcode()}});
-
+curCat=null;
+curBr='';
+drawP();
 </script>
 </body>
 </html>
