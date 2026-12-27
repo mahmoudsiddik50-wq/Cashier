@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cashier-app-v7';
+const CACHE_NAME = 'cashier-app-v8';
 
 const APP_FILES = [
   './',

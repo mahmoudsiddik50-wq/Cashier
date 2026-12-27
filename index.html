@@ -80,9 +80,9 @@ select{padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px;width:
  <h1>🛒 نظام الكاشير</h1>
  <button class="on" data-t="sale">البيع</button>
  <button data-t="prod">المنتجات</button>
- <button data-t="rep">التقارير</button>
  <button data-t="add">إضافة منتج</button>
- <button data-t="set">الإعدادات والنسخ الاحتياطي</button>
+ <button data-t="rep">التقارير</button>
+ <button data-t="set">الإعدادات</button>
 </header>
 <main>
 
@@ -143,10 +143,10 @@ select{padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px;width:
   <label class="b g" style="display:inline-block;padding:9px 16px;border-radius:6px;cursor:pointer">استرجاع نسخة<input type="file" accept=".json" hidden onchange="restore(this)"></label>
   <hr><h3>استيراد المنتجات</h3>
   <label class="b g" style="display:inline-block;cursor:pointer">استيراد ملف المنتجات (JSON / CSV)<input type="file" accept=".json,.csv" hidden onchange="importProducts(this)"></label>
-  <hr><h3>إدارة وتعديل البيانات</h3>
+  <div hidden><hr><h3>إدارة وتعديل البيانات</h3>
   <p>ابحث عن المنتج بالاسم أو الباركود أو الشركة، أو استخدم الكاميرا لمسح الباركود.</p>
   <div class="tools"><input id="adminSearch" placeholder="بحث عن منتج أو شركة أو باركود"><button class="b" onclick="startAdminScan()">📷 مسح باركود</button></div>
-  <div id="adminResults"></div>
+  <div id="adminResults"></div></div>
   <hr><h3>تعديل أسماء الأقسام</h3><div id="adminCats"></div>
   <hr><h3>تعديل أسماء الشركات</h3><div id="adminCompanies"></div>
  </div>
@@ -629,16 +629,16 @@ importProducts=function(inp){
     let b=val(o,['barcode','bar_code','ean','code','b','الباركود','كود']);
     const raw=val(o,['sale_price_egp','sale_price','selling_price','price','pr','السعر','سعر البيع']).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.');
     const price=Number(raw.replace(/[^\d.,-]/g,'').replace(',','.'));
-    if(!n||!Number.isFinite(price)||price<=0){skipped++;return}
+    if(!n){skipped++;return}
     const size=val(o,['size','حجم','الحجم']),full=n+(size&&!n.includes(size)?' '+size:'');
     let old=b?P.findIndex(x=>String(x.b)===b):P.findIndex(x=>norm(x.n)===norm(full));
     if(!b){if(old>=0)b=P[old].b;else{while(P.some(x=>x.b=='X'+k))k++;b='X'+k}}
     const prev=old>=0?P[old]:{},cn=val(o,['category','main_category','category_name','c','القسم','قسم']);
     const co=val(o,['brand','company','co','الشركة','الماركة'])||prev.co||'';
-    const item={...prev,b,n:full,pr:price,co,c:cn?catByName(cn):(prev.c||''),l:!!prev.l};
+    const item={...prev,b,n:full,pr:price>0?price:(prev.pr||0),co,c:cn?catByName(cn):(prev.c||''),l:!!prev.l};
     if(old>=0){P[old]=item;updated++}else{P.push(item);added++}
    });
-   save();catOpts();drawP();alert(`اكتمل الاستيراد\nتمت إضافة: ${added}\nتم تحديث: ${updated}\nتم تخطي (اسم ناقص أو سعر غير صالح): ${skipped}`);
+   save();catOpts();drawP();alert(`اكتمل الاستيراد\nتمت إضافة: ${added}\nتم تحديث: ${updated}\nتم تخطي (من غير اسم): ${skipped}`);
   }catch(e){alert('تعذر قراءة الملف. تأكد أنه JSON أو CSV صحيح.')}
   inp.value='';
  };
@@ -734,6 +734,66 @@ $('#akp').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();
  ['pointerup','pointerleave','pointercancel'].forEach(n=>h.addEventListener(n,stop));
  h.addEventListener('contextmenu',e=>e.preventDefault());
 })();
+</script>
+<style>
+#plist *:has(>.cc){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}.cc{min-width:0}
+@media(max-width:600px){.cc{font-size:12px!important;padding:6px 2px!important}.cc img{max-width:100%!important;height:55px!important;object-fit:contain}
+header{gap:4px!important}header h1{width:100%}header button[data-t]{flex:1 1 0!important;min-width:0;font-size:12px!important;padding:8px 2px!important;white-space:nowrap}}
+.nob{display:inline-block;background:#fff3bf;border-radius:4px;padding:1px 6px;font-size:12px}
+</style>
+<script>
+/* بدون باركود */
+const isX=p=>/^X\d+$/.test(String(p.b));
+const cardBase=pcard;
+pcard=function(p,sc){const h=cardBase(p,sc);return isX(p)?h.replace('<div class="price-tag">','<div class="nob">بدون باركود</div><div class="price-tag">'):h};
+
+/* طلب السعر لو صفر */
+const addBase=add;
+add=function(p){
+ if(Number(p.pr)>0)return addBase(p);
+ modal(`<b>اكتب سعر: ${esc(p.n)}</b><label><input id="zp" type="number" min="0" step="0.01" inputmode="decimal"></label>`,()=>{
+  const v=Number($('#zp').value);if(!(v>0)){alert('اكتب سعر صحيح');return false}
+  p.pr=v;save();addBase(p);
+ });
+ $('#zp').focus();
+ $('#zp').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#mok').click()}};
+};
+
+/* النقل الجماعي */
+function bulkMove(){
+ const sel=new Set(),cats=allCats(),opts=cats.map(c=>`<option value="${esc(c.id)}">${esc(c.n)}</option>`).join('');
+ const cos=[...new Set(P.map(p=>p.co).filter(Boolean))];
+ modal(`<b>نقل جماعي</b><label>من قسم<select id="bf"><option value="">بدون قسم</option><option value="*">كل المنتجات</option>${opts}</select></label>
+ <input id="bq" placeholder="بحث بالاسم أو الشركة">
+ <label><input type="checkbox" id="bx" style="width:auto"> بدون باركود فقط</label><label><input type="checkbox" id="bz" style="width:auto"> بدون سعر فقط</label>
+ <button type="button" class="b" id="ball">تحديد الكل</button> <button type="button" class="b" id="bnone">إلغاء التحديد</button>
+ <div id="bl" style="max-height:30vh;overflow:auto;border:1px solid #ddd;margin:8px 0;padding:0 8px"></div>
+ <label>إلى قسم<select id="bt"><option value="">اختر القسم</option>${opts}</select></label>
+ <label>الشركة (اختياري)<input id="bc" list="bcl"><datalist id="bcl">${cos.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>`,()=>{
+  const chosen=shown().filter(p=>sel.has(p)),to=$('#bt').value,co=$('#bc').value.trim();
+  if(!chosen.length||!to){alert('حدد المنتجات واختر القسم');return false}
+  chosen.forEach(p=>{p.c=to;if(co)p.co=co});sel.clear();save();draw1();drawP();drawAdmin();toast('تم نقل '+chosen.length+' منتج');
+  return false;
+ });
+ function shown(){const f=$('#bf').value,q=norm($('#bq').value);return P.filter(p=>(f==='*'||(p.c||'')===f)&&(!q||norm(p.n+' '+(p.co||'')).includes(q))&&(!$('#bx').checked||isX(p))&&(!$('#bz').checked||!(Number(p.pr)>0)))}
+ function draw1(){const l=shown();$('#bl').innerHTML=l.map((p,i)=>`<label><input type="checkbox" data-i="${i}" ${sel.has(p)?'checked':''} style="width:auto"> ${esc(p.n)}${p.co?' | '+esc(p.co):''}</label>`).join('')||'<p>لا توجد منتجات</p>';
+  $('#bl').querySelectorAll('input').forEach(c=>c.onchange=()=>c.checked?sel.add(l[c.dataset.i]):sel.delete(l[c.dataset.i]))}
+ $('#mok').textContent='نقل';$('#mno').textContent='إغلاق';
+ $('#mno').onclick=()=>{$('#mdl').style.display='none';$('#mok').textContent='حفظ'};
+ ['bf','bq','bx','bz'].forEach(id=>$('#'+id).addEventListener('input',draw1));
+ $('#ball').onclick=()=>{shown().forEach(p=>sel.add(p));draw1()};
+ $('#bnone').onclick=()=>{sel.clear();draw1()};
+ draw1();
+}
+$('#adminCats').insertAdjacentHTML('beforebegin',' <button type="button" class="b" onclick="bulkMove()" style="margin-bottom:10px">نقل جماعي</button>');
+
+/* تثبيت مكان الشركات */
+const keepBase=drawP;
+drawP=function(){
+ const row=()=>{const w=$('#plist .company-order');return w&&w.parentElement};
+ const x=row()?row().scrollLeft:null,y=scrollY;keepBase();
+ if(x!==null&&row()){row().scrollLeft=x;scrollTo(0,y)}
+};
 </script>
 </body>
 </html>
